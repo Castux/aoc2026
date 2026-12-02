@@ -1,7 +1,7 @@
-import core, text, list in
+import core, text, list, math in
 
 let
-	colorToIndex = {
+	colorToIndex = list.singleton *> {
 		"r" -> 0,
 		"o" -> 1,
 		"y" -> 2,
@@ -12,13 +12,13 @@ let
 
 	prog = stdin
 		> filter isAlpha
-		> map (list.singleton *> colorToIndex),
+		> map colorToIndex,
 
 	step = current -> waypoint -> let
-		-- find the next number equal to waypoint mod 6 after the current value
-		missing = waypoint > sub current > mod 6 > (x -> if (x > lte 0) (add 6 x) x)
+		-- find how far is the next number equal to waypoint mod 6 after the current value
+		steps = waypoint > sub current > pred > floorMod 6 > succ
 	in
-		add current missing,
+		current > add steps,
 
 	part1 = prog > foldl step 0,
 

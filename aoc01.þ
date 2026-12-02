@@ -4,7 +4,7 @@ let
 	sorted = stdin
 		> lines
 		> map stringToInt
-		> foldr (w -> m -> hashmap.updateOr w (add 1) 1 m) hashmap.empty
+		> foldr (w -> hashmap.updateOr w (add 1) 1) hashmap.empty
 		> hashmap.keyValues
 		> sortWith (on lt second)
 		> map first,
