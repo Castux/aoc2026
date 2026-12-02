@@ -1,0 +1,32 @@
+import core, text, list in
+
+let
+	colorToIndex = {
+		"r" -> 0,
+		"o" -> 1,
+		"y" -> 2,
+		"g" -> 3,
+		"b" -> 4,
+		"v" -> 5
+	},
+
+	prog = stdin
+		> filter isAlpha
+		> map (list.singleton *> colorToIndex),
+
+	step = current -> waypoint -> let
+		-- find the next number equal to waypoint mod 6 after the current value
+		missing = waypoint > sub current > mod 6 > (x -> if (x > lte 0) (add 6 x) x)
+	in
+		add current missing,
+
+	part1 = prog > foldl step 0,
+
+	-- first all reds (+6 each). then the biggest jump is to violet (+5), then all v's (+6 each). Then all b's, etc.
+	-- so each step is a +6, except the transitions that are +5's.
+	-- (this assumes all colors are present in the program)
+
+	part2 = prog > length > mul 6 > sub 5
+
+in
+	show [part1, part2]
