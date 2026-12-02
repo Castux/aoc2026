@@ -2,20 +2,20 @@ import core, text, list, hashmap in
 
 let
 	sorted = stdin
-		> text.lines
-		> list.map text.stringToInt
-		> list.foldr (w -> m -> hashmap.updateOr w (add 1) 1 m) hashmap.empty
+		> lines
+		> map stringToInt
+		> foldr (w -> m -> hashmap.updateOr w (add 1) 1 m) hashmap.empty
 		> hashmap.keyValues
-		> list.sortWith (on lt second)
-		> list.map first,
+		> sortWith (on lt second)
+		> map first,
 
 	low = sorted
 		> take 3
-		> list.product,
+		> product,
 
 	high = sorted
-		> list.reverse
+		> reverse
 		> take 3
-		> list.product
+		> product
 in
 	show [low, high]
