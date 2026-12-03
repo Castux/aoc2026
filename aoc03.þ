@@ -8,19 +8,23 @@ let
 	rows = stdin
 		> lines
 		> map lineToList
-		> mapIndex (cons *> map),
+		> mapIndex (repeat *> zip),
 
 	maxSize = length rows,
 	coordsList = rows > flatten,
-	coordsHash = coordsList > foldlStrict (h -> coord -> hashmap.set coord 1 h) hashmap.empty,
+	coordsHash = coordsList > foldlStrict (h -> coord -> hashmap.set coord true h) hashmap.empty,
+	exists = coords -> hashmap.get coords coordsHash > maybe.isSome,
 
 	checkPair = [[r1, c1], [r2, c2]] -> let
 		dr = sub r1 r2,
 		dc = sub c1 c2,
+		left = [add r1 dc, sub dr c1],
+		bottom = [add r2 dc, sub dr c2],
 		isSquare =
-			(coordsHash > hashmap.getOr 0 [add r1 dc, sub dr c1])
-				> and (coordsHash > hashmap.getOr 0 [add r2 dc, sub dr c2])
-				> and (add r2 dc > lt maxSize)
+			(exists left)
+				> and (exists bottom)
+				> and (left > second > gte 0)
+				> and (bottom > first > lt maxSize)
 				> and (dc > gt 0),
 		isStraight = eq dr 0
 	in
