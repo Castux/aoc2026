@@ -8,7 +8,7 @@ let
 	rows = stdin
 		> lines
 		> map lineToList
-		> mapIndex (rowI -> row -> zip (repeat rowI) row),
+		> mapIndex (cons *> map),
 
 	maxSize = length rows,
 	coordsList = rows > flatten,
@@ -20,7 +20,7 @@ let
 		isSquare =
 			(coordsHash > hashmap.getOr 0 [add r1 dc, sub dr c1])
 				> and (coordsHash > hashmap.getOr 0 [add r2 dc, sub dr c2])
-				> and (add r2 dc > gte maxSize)
+				> and (add r2 dc > lt maxSize)
 				> and (dc > gt 0),
 		isStraight = eq dr 0
 	in
