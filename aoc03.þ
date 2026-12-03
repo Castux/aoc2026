@@ -1,0 +1,12 @@
+import core, text, list, math in
+
+let
+	lineToList = mapIndex (col -> char -> [col, char]) *> filter (second *> eq (char "#")) *> map first,
+
+	data = stdin
+		> lines
+--		> mapIndex (row -> line -> [row, lineToList line])
+		> map lineToList
+
+in
+	show data
