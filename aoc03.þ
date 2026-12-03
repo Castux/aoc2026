@@ -1,28 +1,34 @@
-import core, text, list, math, hashmap, comb in
+import core, text, list, math, hashmap, maybe, comb in
 
 let
-	lineToList = zip (upFrom 0) *> filter (second *> eq (char "#")) *> map first,
+	lineToList = zip (upFrom 0)
+		*> filter (second *> eq (char "#"))
+		*> map first,
 
 	rows = stdin
 		> lines
 		> map lineToList
 		> mapIndex (rowI -> row -> zip (repeat rowI) row),
 
-	coords = rows
-		> flatten
-		> foldlStrict (h -> coord -> hashmap.set coord 1 h) hashmap.empty,
+	maxSize = length rows,
+	coordsList = rows > flatten,
+	coordsHash = coordsList > foldlStrict (h -> coord -> hashmap.set coord 1 h) hashmap.empty,
 
-	isPairTopOfSquare = [[r1, c1]; [_, c2]] -> let
-		size = sub c1 c2,
-		r2 = add r1 size,
-		bottomLeft = [r2, c1],
-		bottomRight = [r2, c2]
+	checkPair = [[r1, c1], [r2, c2]] -> let
+		dr = sub r1 r2,
+		dc = sub c1 c2,
+		isSquare =
+			(coordsHash > hashmap.getOr 0 [add r1 dc, sub dr c1])
+				> and (coordsHash > hashmap.getOr 0 [add r2 dc, sub dr c2])
+				> and (add r2 dc > gte maxSize)
+				> and (dc > gt 0),
+		isStraight = eq dr 0
 	in
-		and
-			(coords > hashmap.getOr 0 bottomLeft)
-			(coords > hashmap.getOr 0 bottomRight),
+		maybe.when isSquare isStraight,
 
-	countSquaresInRow = comb.pairs *> count isPairTopOfSquare,
-	allSquares = rows > map countSquaresInRow > sum
+	allSquares = coordsList
+		> comb.pairs
+		> mapFilter checkPair
+
 in
-	show [allSquares]
+	[allSquares > count (eq 1), allSquares > length] > show
