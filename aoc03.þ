@@ -1,38 +1,29 @@
 import core, text, list, math, hashmap, maybe, comb in
 
 let
-	lineToList = zip (upFrom 0)
-		*> filter (second *> eq (char "#"))
-		*> map first,
-
-	rows = stdin
+	coords = stdin
 		> lines
-		> map lineToList
-		> mapIndex (repeat *> zip),
+		> mapIndex (r -> mapIndex (c -> x -> when (eq (char "#") x) [r, c]) *> mapFilter id)
+		> flatten,
 
-	maxSize = length rows,
-	coordsList = rows > flatten,
-	coordsHash = coordsList > foldlStrict (h -> coord -> hashmap.set coord true h) hashmap.empty,
-	exists = coords -> hashmap.get coords coordsHash > maybe.isSome,
+	maxRow = coords > map second > maximum,
 
-	checkPair = [[r1, c1], [r2, c2]] -> let
+	coordsHash = coords > map (c -> [c, true]) > hashmap.fromList,
+	exists = coords -> coordsHash > get coords > isSome,
+
+	isSquare = [[r1, c1], [r2, c2]] -> let
 		dr = sub r1 r2,
 		dc = sub c1 c2,
 		left = [add r1 dc, sub dr c1],
-		bottom = [add r2 dc, sub dr c2],
-		isSquare =
-			(exists left)
-				> and (exists bottom)
-				> and (left > second > gte 0)
-				> and (bottom > first > lt maxSize)
-				> and (dc > gt 0),
-		isStraight = eq dr 0
+		bottom = [add r2 dc, sub dr c2]
 	in
-		maybe.when isSquare isStraight,
+		(exists left)
+			> and (exists bottom)
+			> and (left > second > gte 0)
+			> and (bottom > first > lte maxRow)
+			> and (dc > gt 0),
 
-	allSquares = coordsList
-		> comb.pairs
-		> mapFilter checkPair
-
+	allSquares = coords > comb.pairs > filter isSquare,
+	isFlat = [[r1, c1], [r2, c2]] -> eq r1 r2
 in
-	[allSquares > count (eq 1), allSquares > length] > show
+	[allSquares > count isFlat, allSquares > length] > show
