@@ -22,10 +22,7 @@ let
 			(coords > hashmap.getOr 0 bottomLeft)
 			(coords > hashmap.getOr 0 bottomRight),
 
-	countSquaresInRow = row -> row
-		> comb.pairs
-		> count isPairTopOfSquare,
-
+	countSquaresInRow = comb.pairs *> count isPairTopOfSquare,
 	allSquares = rows > map countSquaresInRow > sum
 in
 	show [allSquares]
