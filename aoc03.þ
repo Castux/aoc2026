@@ -1,12 +1,31 @@
-import core, text, list, math in
+import core, text, list, math, hashmap, comb in
 
 let
-	lineToList = mapIndex (col -> char -> [col, char]) *> filter (second *> eq (char "#")) *> map first,
+	lineToList = zip (upFrom 0) *> filter (second *> eq (char "#")) *> map first,
 
-	data = stdin
+	rows = stdin
 		> lines
---		> mapIndex (row -> line -> [row, lineToList line])
 		> map lineToList
+		> mapIndex (rowI -> row -> zip (repeat rowI) row),
 
+	coords = rows
+		> flatten
+		> foldlStrict (h -> coord -> hashmap.set coord 1 h) hashmap.empty,
+
+	isPairTopOfSquare = [[r1, c1]; [_, c2]] -> let
+		size = sub c1 c2,
+		r2 = add r1 size,
+		bottomLeft = [r2, c1],
+		bottomRight = [r2, c2]
+	in
+		and
+			(coords > hashmap.getOr 0 bottomLeft)
+			(coords > hashmap.getOr 0 bottomRight),
+
+	countSquaresInRow = row -> row
+		> comb.pairs
+		> count isPairTopOfSquare,
+
+	allSquares = rows > map countSquaresInRow > sum
 in
-	show data
+	show [allSquares]
