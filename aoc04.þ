@@ -1,0 +1,19 @@
+import core, text, list, math, maybe in
+
+let
+	codes = stdin > lines,
+	qm = char "?",
+
+	allEqOrQm = nub *> filter (neq qm) *> length *> lte 1,
+
+	try = len -> code ->
+		code
+			> padRight (length code > fdiv len > ceil > mul len) qm
+			> splitEqual len
+			> transpose
+			> allMatch allEqOrQm,
+
+	solve = code ->
+		upFrom 1 > map (i -> when (try i code) i) > mapFilter id > head
+in
+	[codes > map solve > sum, codes > flatten > solve] > show
