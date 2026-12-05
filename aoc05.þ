@@ -12,11 +12,11 @@ let
 
 	insertNew = [seen, new] -> v -> if (get v seen > isNone) [set v true seen, cons v new] [seen, new],
 
-	close = seen -> frontier -> if (isEmpty frontier)
+	close = [seen, frontier] -> if (isEmpty frontier)
 		seen
-		(frontier > step > filter (lt 10000) > foldlStrict insertNew [seen, []] > uncurry close),
+		(frontier > step > filter (lt 10000) > foldlStrict insertNew [seen, []] > close),
 
 	part1 = [0;] > times 3 (step *> nub) > sum,
-	part2 = close (hashmap.singleton 0 true) [0;] > keys > sum
+	part2 = close [hashmap.singleton 0 true, [0;]] > keys > sum
 in
 	 [part1, part2] > show
