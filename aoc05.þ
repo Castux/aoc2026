@@ -1,17 +1,22 @@
-import core, text, list in
+import core, text, list, comb, math, maybe, hashmap in
 
 let
 	digit = d -> mul 10 *> add d,
 	replace = a -> b -> v -> string v > replaceAllSub (string a) (string b) > stringToInt,
-	octal = let
-		toBase = b -> n -> if (lt b n) [n;] (toBase b (div b n) > append [mod b n;])
-	in
-		toBase 8 *> map (add (char "0")) *> stringToInt,
+	octal = digitsBase 8 *> map (add (char "0")) *> stringToInt,
 	backspace = div 10,
 
 	--[*5] [*6] [1] [oct] [0->8] [bksp] [7] [/3] [1->9]
 	buttons = [mul 5; mul 6; digit 1; octal; replace 0 8; backspace; digit 7; div 3; replace 1 9],
+	step = cross buttons *> map ([f, v] -> f v),
 
-	sequences = k -> l -> times k (acc -> flatMap (x -> map (cons x) acc) l) [[];]
+	insertNew = [seen, new] -> v -> if (get v seen > isNone) [set v true seen, cons v new] [seen, new],
+
+	close = seen -> frontier -> if (isEmpty frontier)
+		seen
+		(frontier > step > filter (lt 10000) > foldlStrict insertNew [seen, []] > uncurry close),
+
+	part1 = [0;] > times 3 (step *> nub) > sum,
+	part2 = close (hashmap.singleton 0 true) [0;] > keys > sum
 in
-	buttons > sequences 3 > map (foldl applyTo 0) > nub > sum > show
+	 [part1, part2] > show
