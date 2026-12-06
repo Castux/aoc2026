@@ -1,0 +1,40 @@
+import core, list, maybe, hashmap, set, text, math in
+
+let
+	graph = let
+		num = toNumber *> orAbort "invalid number in input",
+		link = g -> [a, b] -> g > updateOr a (List b) [b] > updateOr b (List a) [a]
+	in
+		stdin
+		> lines
+		> mapFilter (splitOne "-")
+		> flatMap ([src, dests] -> dests > split "," > map (d -> [num src, num d]))
+		> foldlStrict link hashmap.empty,
+
+	neighbours : Number -> List Number,
+	neighbours = node -> getOr [] node graph,
+
+	step = [seen, frontier] -> let
+		next = frontier > flatMap neighbours > filter (v -> not (has v seen)) > set.fromList
+	in
+		[union seen next, set.toList next],
+
+	layers = node -> [set.singleton node, [node]]
+		> iterate step
+		> map second
+		> takeWhile (isEmpty *> not),
+
+	distancesFrom = node -> layers node > zip (upFrom 0) > flatMap ([d, vs] -> map (v -> [v, d]) vs) > sortOn first,
+
+	width = graph > size > sqrt > pred,
+
+	corners = graph > toList > filter (second *> length *> eq 2) > map first,
+	c1 = corners > head > orAbort "no corners",
+	c1Dists = distancesFrom c1,
+	c2 = c1Dists > filter ([node, dist] -> (eq dist width) > and (corners > has node)) > head > orAbort "no near corner" > first,
+	c2Dists = distancesFrom c2,
+
+	coords = zip c1Dists c2Dists > map ([[n1,d1], [n2,d2]] -> [n1, d1, d2]),
+	center = coords > find ([n, u, v] -> eq u v > and (eq u width)) > fmap ([n,u,v] -> n) > orAbort "no center"
+in
+	center > show
