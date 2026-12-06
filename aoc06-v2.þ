@@ -35,6 +35,20 @@ let
 	c2Dists = distancesFrom c2,
 
 	coords = zip c1Dists c2Dists > map ([[n1,d1], [n2,d2]] -> [n1, d1, d2]),
-	center = coords > find ([n, u, v] -> eq u v > and (eq u width)) > fmap ([n,u,v] -> n) > orAbort "no center"
+	center = coords > find ([n, u, v] -> eq u v > and (eq u width)) > fmap ([n,u,v] -> n) > orAbort "no center",
+
+	-- Part 2. Grid coordinates, c1 at (0, 0) and c2 at (width, 0): a node at
+	-- (x, y) is at x + y from c1 and at width - x + y from c2.
+	grid = coords
+		> map ([n, a, b] -> [n, [add width (sub b a) > div 2, add a b > sub width > div 2]])
+		> hashmap.fromList,
+
+	-- Oriented: axes swapped, the new x mirrored, then translated. Fitted on the
+	-- anchors, and only valid for this c1 and c2.
+	coordinates : Number -> [Number, Number],
+	coordinates = n -> get n grid > orAbort "unknown node" > ([x, y] -> [sub y 60, add 26 x]),
+
+	anchors = [[1, [47, 30]]; [2, [29, 59]]; [3, [56, 35]]],
+	checked = anchors > allMatch ([n, target] -> equal (coordinates n) target)
 in
-	center > show
+	if checked [center, coordinates 2026] (abort "the transform does not fit the anchors") > show
