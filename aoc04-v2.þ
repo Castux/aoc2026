@@ -1,0 +1,23 @@
+import core, list, maybe, text, math in
+
+let
+	codes = stdin > lines,
+	qm = char "?",
+
+	mergeLetters = a -> b ->
+		if (eq qm a) (Some b)
+		< if (eq qm b) (Some a)
+		< if (eq a b) (Some a)
+		< None,
+
+	mergeChunks = a -> b -> zipWith mergeLetters a b > allOrNone,
+
+	try = code -> len ->
+		code
+			> padRight (length code > fdiv len > ceil > mul len) qm
+			> chunksOf len
+			> { List h t -> foldlMaybe mergeChunks h t > isSome, Empty -> False },
+
+	solve! = code -> upFrom 1 > filter (try code) > head!
+in
+	[codes > map solve! > sum, codes > flatten > solve!] > show
