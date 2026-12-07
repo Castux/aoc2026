@@ -1,4 +1,4 @@
-import core, list, maybe, text, hashmap in
+import core, list, maybe, text, math, hashmap, linear, comb in
 
 let
 	alias Coords = [Number, Number],
@@ -11,9 +11,6 @@ let
 		> fmap ([x, y] -> [toNumber x > orAbort "invalid x", toNumber y > orAbort "invalid y"])
 		> orAbort "invalid coordinates",
 
-	addCoords = [x, y] -> [u, v] -> [add x u, add y v],
-	scaleCoords = s -> [x, y] -> [mul s x, mul s y],
-
 	parseInstruction : String -> [ID, Instruction],
 	parseInstruction = line -> line > words > {
 		[id; "is"; "at"; c] -> [id, Exact (parseCoords c)],
@@ -22,14 +19,19 @@ let
 		_ -> abort "invalid line"
 	},
 
-	instructions : HashMap ID Instruction,
-	instructions = stdin > lines > map parseInstruction > hashmap.fromList,
+	instructions : List [ID, Instruction],
+	instructions = stdin > lines > map parseInstruction,
 
-	computePos : ID -> Coords,
-	computePos = id -> instructions > get id > orAbort (prepend "unknown ID: " id) > {
-		Exact coords -> coords,
-		Delta shift ref -> computePos ref > addCoords shift,
-		Middle a b -> (computePos a) > addCoords (computePos b) > scaleCoords 0.5
-	}
+	-- One equation per instruction, with one right-hand side per axis.
+	toEquation : [ID, Instruction] -> Equation ID,
+	toEquation = [s, inst] -> inst > {
+		Exact [x, y] -> [fromList [[s, 1]], [x; y]],
+		Delta [dx, dy] r -> [fromList [[s, 1]; [r, negate 1]], [dx; dy]],
+		Middle a b -> [fromList [[s, 2]; [a, negate 1]; [b, negate 1]], [0; 0]]
+	},
+
+	system = instructions > map toEquation > solve,
+	positions = system > values,
+	solution! = id -> positions > get id > value! > pairs > head!
 in
-	computePos "SHOVEL" > show
+	[solution! "SHOVEL", solution! "X"] > show
