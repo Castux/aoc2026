@@ -1,4 +1,4 @@
-import core, list, maybe, text, math, hashmap, linear, comb in
+import list, maybe, text, math, hashmap, linsys, comb in
 
 let
 	alias Coords = [Number, Number],
