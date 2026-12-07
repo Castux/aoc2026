@@ -1,15 +1,14 @@
-import list, maybe, text, math, hashmap, linsys, comb in
+import list, maybe, text, math, hashmap, linsys, comb, vec2 in
 
 let
-	alias Coords = [Number, Number],
+	alias Coords = Vec2,
 	alias ID = String,
 	type Instruction = Exact Coords | Delta Coords ID | Middle ID ID,
 
 	parseCoords : String -> Coords,
 	parseCoords = s -> s
-		> splitOne ","
-		> fmap ([x, y] -> [toNumber x > orAbort "invalid x", toNumber y > orAbort "invalid y"])
-		> orAbort "invalid coordinates",
+		> split "," > mapFilter toNumber
+		> fromList > orAbort ("invalid coordinates:" > append s),
 
 	parseInstruction : String -> [ID, Instruction],
 	parseInstruction = line -> line > words > {
