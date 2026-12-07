@@ -1,0 +1,35 @@
+import core, list, maybe, text, hashmap in
+
+let
+	alias Coords = [Number, Number],
+	alias ID = String,
+	type Instruction = Exact Coords | Delta Coords ID | Middle ID ID,
+
+	parseCoords : String -> Coords,
+	parseCoords = s -> s
+		> splitOne ","
+		> fmap ([x, y] -> [toNumber x > orAbort "invalid x", toNumber y > orAbort "invalid y"])
+		> orAbort "invalid coordinates",
+
+	addCoords = [x, y] -> [u, v] -> [add x u, add y v],
+	scaleCoords = s -> [x, y] -> [mul s x, mul s y],
+
+	parseInstruction : String -> [ID, Instruction],
+	parseInstruction = line -> line > words > {
+		[id; "is"; "at"; c] -> [id, Exact (parseCoords c)],
+		[id; "is"; d; "from"; ref] -> [id, Delta (parseCoords d) ref],
+		[id; "is"; "between"; a; "and"; b] -> [id, Middle a b],
+		_ -> abort "invalid line"
+	},
+
+	instructions : HashMap ID Instruction,
+	instructions = stdin > lines > map parseInstruction > hashmap.fromList,
+
+	computePos : ID -> Coords,
+	computePos = id -> instructions > get id > orAbort (prepend "unknown ID: " id) > {
+		Exact coords -> coords,
+		Delta shift ref -> computePos ref > addCoords shift,
+		Middle a b -> (computePos a) > addCoords (computePos b) > scaleCoords 0.5
+	}
+in
+	computePos "SHOVEL" > show
