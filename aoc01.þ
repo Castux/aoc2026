@@ -1,12 +1,12 @@
-import core, text, list, hashmap in
+import core, list, maybe, text, hashmap in
 
 let
 	sorted = stdin
 		> lines
-		> map stringToInt
+		> map (s -> toNumber s > orAbort (prepend "not a number: " s))
 		> foldr (w -> hashmap.updateOr w (add 1) 1) hashmap.empty
-		> hashmap.keyValues
-		> sortWith (on lt second)
+		> toList
+		> sortOn second
 		> map first,
 
 	low = sorted

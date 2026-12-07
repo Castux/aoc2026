@@ -1,13 +1,10 @@
-import core, text, list, math in
+import list, maybe, text, math in
 
 let
-	colorToIndex = list.singleton *> {
-		"r" -> 0,
-		"o" -> 1,
-		"y" -> 2,
-		"g" -> 3,
-		"b" -> 4,
-		"v" -> 5
+	-- A color is its code point's position in "roygbv".
+	colorToIndex = c -> "roygbv" > findIndex (eq c) > {
+		Some i -> i,
+		None -> abort (prepend "not a color: " [c])
 	},
 
 	prog = stdin

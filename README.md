@@ -3,7 +3,7 @@
 Solved in [Thunky](https://github.com/Castux/thunky), my own toy programming language.
 
 ```
-go install github.com/Castux/thunky@latest
+go install github.com/Castux/thunky/v2@latest
 ```
 
 Then in this directory:
