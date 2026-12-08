@@ -1,4 +1,4 @@
-import core, list, maybe, math in
+import list, maybe, math in
 
 let
 	seed = "swbchgpd",
@@ -28,10 +28,9 @@ let
 	in
 		chunk > mul 2 > sub inChunk,
 
+	-- Read the seed, or follow the copy back while past it.
 	letter : Number -> Number,
-	letter = i -> if (i > lt (length seed))
-		(seed > nth i > orAbort "index out of the seed")
-		(letter (reduce i)),
+	letter = i -> seed > nth i > valueOr (letter (reduce i)),
 
 	passwordAt : Number -> String,
 	passwordAt = p -> range 0 pwdLength > map (j -> p > add (pred j) > letter)
