@@ -1,0 +1,11 @@
+import core, list, math in
+
+let
+	seed = "swbchgpd",
+	pwdStart = 1267,
+	pwdLength = 16,
+
+	step = [n, prev] -> prev > drop (pred n) > take n > reverse > prepend prev > pair (succ n),
+	pwd! = iterate step [1, seed] > map second > dropWhile (length *> lt (add pwdStart pwdLength)) > head!
+in
+	pwd! > drop (pred pwdStart) > take pwdLength > write
