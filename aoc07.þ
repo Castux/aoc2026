@@ -7,7 +7,7 @@ let
 
 	parseCoords : String -> Coords,
 	parseCoords = s -> s
-		> split "," > mapFilter toNumber
+		> split "," > mapFilter parseNumber
 		> fromList > orAbort ("invalid coordinates:" > append s),
 
 	parseInstruction : String -> [ID, Instruction],

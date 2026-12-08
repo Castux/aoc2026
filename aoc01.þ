@@ -3,7 +3,7 @@ import core, list, maybe, text, hashmap in
 let
 	sorted = stdin
 		> lines
-		> map (s -> toNumber s > orAbort (prepend "not a number: " s))
+		> map (s -> parseNumber s > orAbort (prepend "not a number: " s))
 		> foldr (w -> hashmap.updateOr w (add 1) 1) hashmap.empty
 		> toList
 		> sortOn second
