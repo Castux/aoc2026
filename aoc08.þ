@@ -2,7 +2,7 @@ import list, maybe, math in
 
 let
 	seed = "swbchgpd",
-	pwdStart = 1267,
+	pwdStart = 1267 > pred, -- 0 based indices
 	pwdLength = 16,
 	offset = 100000000000000,
 
@@ -33,6 +33,6 @@ let
 	letter = i -> seed > nth i > valueOr (letter (reduce i)),
 
 	passwordAt : Number -> String,
-	passwordAt = p -> range 0 pwdLength > map (j -> p > add (pred j) > letter)
+	passwordAt = start -> range start (start > add pwdLength) > map letter
 in
 	[passwordAt pwdStart; passwordAt (pwdStart > add offset)] > join "," > write
