@@ -12,6 +12,7 @@ let
 	-- Part 2: reduce the index to the position it was copied from. Past the
 	-- seed, chunk k (from 0) is k+1 long, starts at T(k) = k(k+1)/2, and copies
 	-- positions k … 2k reversed: position `inChunk` in it comes from 2k - inChunk.
+	-- Reversing the triangular number gives: k = (sqrt(1+8*T(k))-1)/2
 	--
 	--   index     0  1  2  3  4  5  6  7 |  8 |  9 10 | 11 12 13 | 14 15 16 17
 	--   letter    s  w  b  c  h  g  p  d |  s |  b  w |  h  c  b |  p  g  h  c
