@@ -9,15 +9,24 @@ let
 	-- Part 1 one liner
 	pwd = seed > append (upFrom 1 > flatMap (n -> pwd > drop (pred n) > take n > reverse)),
 
-	-- Part 2: reduce the index
+	-- Part 2: reduce the index to the position it was copied from. Past the
+	-- seed, chunk k (from 0) is k+1 long, starts at T(k) = k(k+1)/2, and copies
+	-- positions k … 2k reversed: position `inChunk` in it comes from 2k - inChunk.
+	--
+	--   index     0  1  2  3  4  5  6  7 |  8 |  9 10 | 11 12 13 | 14 15 16 17
+	--   letter    s  w  b  c  h  g  p  d |  s |  b  w |  h  c  b |  p  g  h  c
+	--   pos                              |  0 |  1  2 |  3  4  5 |  6  7  8  9
+	--   chunk                            |  0 |  1  1 |  2  2  2 |  3  3  3  3
+	--   inChunk                          |  0 |  0  1 |  0  1  2 |  0  1  2  3
+	--   source                           |  0 |  2  1 |  4  3  2 |  6  5  4  3
 	reduce : Number -> Number,
-	reduce = i -> let
-		i2 = i > sub (length seed),
-		chunki = i2 > mul 8 > add 1 > isqrt > sub 1 > div 2,
-		chunkstart = chunki > mul (succ chunki) > div 2,
-		shift = i2 > sub chunkstart
+	reduce = index -> let
+		pos = index > sub (length seed),
+		chunk = pos > mul 8 > add 1 > isqrt > sub 1 > div 2,
+		chunkStart = chunk > mul (succ chunk) > div 2,
+		inChunk = pos > sub chunkStart
 	in
-		chunki > mul 2 > sub shift,
+		chunk > mul 2 > sub inChunk,
 
 	letter : Number -> Number,
 	letter = i -> if (i > lt (length seed))
