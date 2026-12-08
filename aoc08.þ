@@ -29,11 +29,7 @@ let
 	in
 		chunk > mul 2 > sub inChunk,
 
-	-- Read the seed, or follow the copy back while past it.
-	letter : Number -> Number,
-	letter = i -> seed > nth i > valueOr (letter (reduce i)),
-
-	passwordAt : Number -> String,
-	passwordAt = start -> range start (start > add pwdLength) > map letter
+	letterAt = i -> seed > nth i > valueOr (letterAt < reduce i),
+	passwordAt = start -> range start (start > add pwdLength) > map letterAt
 in
 	[passwordAt pwdStart; passwordAt (pwdStart > add offset)] > join "," > write
