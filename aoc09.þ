@@ -1,0 +1,204 @@
+import core, list, maybe, text, hashmap in
+
+-- Each tile is a Cell: the state of its four sides, each On (connected), Off
+-- (not connected) or Unknown. An obstruction, and the outside of the board,
+-- is a cell with all sides Off.
+--
+-- Part 1 sweeps the grid, a list of rows, until nothing changes. Part 2 only
+-- has a small part of the board left to decide, and follows paths, which
+-- needs access by position: it works on a hashmap, from a worklist.
+
+let
+	type Conn = On | Off | Unknown,
+
+	-- Top, Right, Bottom, Left
+	type Cell = Cell Conn Conn Conn Conn,
+
+	charToCell = list.singleton *> {
+		"|" -> Cell On Off On Off,
+		"-" -> Cell Off On Off On,
+		"F" -> Cell Off On On Off,
+		"7" -> Cell Off Off On On,
+		"J" -> Cell On Off Off On,
+		"L" -> Cell On On Off Off,
+		"#" -> Cell Off Off Off Off,
+		"." -> Cell Unknown Unknown Unknown Unknown,
+		 _  -> abort "invalid character"
+	},
+
+	border = Cell Off Off Off Off,
+
+	-- A side we don't know yet takes whatever the neighbor's facing side says
+	learn = mine -> theirs -> mine > { Unknown -> theirs, _ -> mine },
+
+	-- Traces connect in exactly two directions: two sides on means the rest
+	-- are off, two sides off means the rest are on
+	complete = Cell a b c d -> let
+		count = f -> add (f a) (add (f b) (add (f c) (f d))),
+		fill = x -> let f = { Unknown -> x, s -> s } in Cell (f a) (f b) (f c) (f d)
+	in
+		if (count { On -> 1, _ -> 0 } > eq 2) (fill Off)
+		< if (count { Off -> 1, _ -> 0 } > eq 2) (fill On)
+		< Cell a b c d,
+
+	-- The cell, given what its neighbors above, right, below and left say
+	resolve = Cell t r b l
+		-> Cell _ _ above _ -> Cell _ _ _ toRight -> Cell below _ _ _ -> Cell _ toLeft _ _
+		-> complete (Cell (learn t above) (learn r toRight) (learn b below) (learn l toLeft)),
+
+	-- Part 1 ----------------------------------------------------------------
+
+	-- One sweep over the grid, top to bottom and left to right. Each cell sees
+	-- the cells above it and to its left as already updated by this sweep, so
+	-- deductions travel far in a single sweep
+	sweep = grid -> let
+		sweepRow = above -> below -> row -> let
+			rights = row > drop 1 > append [border],
+			go = left -> {
+				[] -> [],
+				List [[cell, up, down], right] rest -> let
+					new = resolve cell up right down left
+				in
+					List new (go new rest)
+			}
+		in
+			go border (zip (zip3 row above below) rights),
+
+		go = above -> {
+			[] -> [],
+			List row rest -> let
+				new = sweepRow above (headOr (repeat border) rest) row
+			in
+				List new (go new rest)
+		}
+	in
+		go (repeat border) grid,
+
+	settle = grid -> let next = sweep grid in if (equal next grid) grid (settle next),
+
+	-- Part 2 ----------------------------------------------------------------
+
+	-- Positions are row * 1000 + col. Columns stay below 1000, so a step off
+	-- the left or right edge lands on no cell of the board
+	key = row -> col -> add col (mul 1000 row),
+	up = -1000, toRight = 1, down = 1000, toLeft = -1,
+
+	-- The state: the cells, and for each cell that ends a path, the cell at
+	-- the other end and the number of cells on the path. A cell without
+	-- connections is a path on its own
+	type State = State (HashMap Number Cell) (HashMap Number [Number, Number]),
+
+	cellAt = pos -> cells -> hashmap.getOr border pos cells,
+	pathOf = pos -> ends -> hashmap.getOr [pos, 1] pos ends,
+
+	onSides = { Cell a b c d ->
+		[[a, up]; [b, toRight]; [c, down]; [d, toLeft]] > filter (first *> equal On) > map second
+	},
+
+	hasUnknown = { Cell a b c d -> has Unknown [a; b; c; d] },
+
+	-- The other end of the path from end cell pos, and the path's length
+	findPathEnd = cells -> pos -> let
+		walk = prev -> cur -> length -> cellAt cur cells
+			> onSides
+			> map (add cur)
+			> filter (neq prev)
+			> { [next] -> walk cur next (add 1 length), _ -> [cur, length] }
+	in
+		cellAt pos cells > onSides > { [dir] -> walk pos (add pos dir) 2, _ -> [pos, 1] },
+
+	-- Connecting end cells a and b joins their two paths into one
+	joinPaths = ends -> [a, b] -> [pathOf a ends, pathOf b ends] > {
+		[[endA, lengthA], [endB, lengthB]] -> let length = add lengthA lengthB in
+			ends > hashmap.set endA [endB, length] > hashmap.set endB [endA, length]
+	},
+
+	-- Re-resolve cells from a worklist. Besides the two rules, all traces must
+	-- form a single loop: a side joining the two ends of a path would close a
+	-- loop, so it is off unless that loop goes through every trace.
+	-- When a cell changes, the neighbors across its changed sides are put back
+	-- on the worklist; when paths join, so are the two ends of the new path,
+	-- which may now close a loop
+	propagate = traceCount -> State cells ends -> {
+		[] -> State cells ends,
+		List pos rest -> let
+			old = cellAt pos cells,
+			sides = [[up, Cell _ _ s _ -> s]; [toRight, Cell _ _ _ s -> s]; [down, Cell s _ _ _ -> s]; [toLeft, Cell _ s _ _ -> s]],
+			mine = [Cell s _ _ _ -> s; Cell _ s _ _ -> s; Cell _ _ s _ -> s; Cell _ _ _ s -> s],
+			facing = sides > map { [dir, side] -> side (cellAt (add pos dir) cells) },
+			closesLoop = dir -> pathOf pos ends > { [end, length] -> and (eq (add pos dir) end) (lt traceCount length) },
+			cut = dir -> { Unknown -> if (closesLoop dir) Off Unknown, s -> s },
+			learned = zipWith (side -> learn (side old)) mine facing,
+			new = learned > zipWith (dir -> cut dir) (map first sides) > {
+				[a; b; c; d] -> complete (Cell a b c d),
+				_ -> unreachable "four sides"
+			},
+			-- Sides decided by this cell itself, rather than learned from the
+			-- neighbor, join paths; each connection is decided only once
+			joined = zip3 (map first sides) learned (map (side -> side new) mine)
+				> mapFilter { [dir, before, after] -> when (and (equal before Unknown) (equal after On)) (add pos dir) },
+			changed = zip3 (map first sides) (map (side -> side old) mine) (map (side -> side new) mine)
+				> mapFilter { [dir, before, after] -> when (not (equal before after)) (add pos dir) },
+			newEnds = joined > foldl (e -> other -> joinPaths e [pos, other]) ends,
+			newPathEnds = joined > flatMap (other -> [first (pathOf pos ends); first (pathOf other ends)])
+		in
+			if (equal new old)
+				(propagate traceCount (State cells ends) rest)
+				(propagate traceCount (State (hashmap.set pos new cells) newEnds) (prepend changed (prepend newPathEnds rest)))
+	},
+
+	solveLoop = grid -> let
+		height = length grid,
+		width = grid > headOr [] > length,
+		traceCount = grid > map (count (equal border *> not)) > sum,
+		-- Built in reading order: the hashmap is an unbalanced tree keyed by
+		-- hash, so it must not be built from keys in hash order (as
+		-- hashmap.toList gives them), or it degenerates into a list
+		positioned = grid
+			> indexed
+			> flatMap { [row, line] -> line > indexed > map { [col, cell] -> [key row col, cell] } },
+		cells = hashmap.fromList positioned,
+		open = positioned > filter (second *> hasUnknown) > map first,
+		ends = open > map (pos -> [pos, findPathEnd cells pos]) > hashmap.fromList
+	in
+		propagate traceCount (State cells ends) open > { State solved _ ->
+			range 0 height > map (row -> range 0 width > map (col -> cellAt (key row col) solved))
+		},
+
+	-- Output ----------------------------------------------------------------
+
+	basePrice = {
+		Cell On Off On Off -> 2,
+		Cell Off On Off On -> 3,
+		Cell Off On On Off -> 5,
+		Cell Off Off On On -> 7,
+		Cell On On Off Off -> 11,
+		Cell On Off Off On -> 13,
+		_ -> 0
+	},
+
+	price = grid -> grid
+		> mapIndex (row -> mapIndex (col -> basePrice *> mul (add 1 (add row (mul 1000 col)))))
+		> map sum
+		> sum,
+
+	drawing = {
+		Cell On Off On Off -> "│",
+		Cell Off On Off On -> "─",
+		Cell Off On On Off -> "╭",
+		Cell Off Off On On -> "╮",
+		Cell On On Off Off -> "╰",
+		Cell On Off Off On -> "╯",
+		Cell Off Off Off Off -> "█",
+		_ -> "·"
+	},
+
+	draw = grid -> grid > map (flatMap drawing) > unlines,
+
+	report = name -> grid -> [draw grid; prepend name (string (price grid))] > unlines,
+
+	grid = stdin > lines > map (map charToCell),
+	part1 = settle grid,
+	part2 = solveLoop part1
+in
+	[report "Part 1: " part1; report "Part 2: " part2; ""] > unlines > write
