@@ -8,10 +8,10 @@ do
 			rows = {}
 		else
 			local row = {}
-		    for c in line:gmatch(".") do
-		       	table.insert(row, c)
-		    end
-		    table.insert(rows, row)
+			for c in line:gmatch(".") do
+				table.insert(row, c)
+			end
+			table.insert(rows, row)
 		end
 	end
 	table.insert(regions, rows)
@@ -57,13 +57,13 @@ end
 
 local function doRegion(region)
 	local sum = 0
-    for r = 1, #region do
-        for c = 1, #region[1] do
-            if region[r][c] == "@" then
-                sum = sum + toShelter(region, r, c)
-            end
-        end
-    end
+	for r = 1, #region do
+		for c = 1, #region[1] do
+			if region[r][c] == "@" then
+				sum = sum + toShelter(region, r, c)
+			end
+		end
+	end
 	return sum
 end
 
