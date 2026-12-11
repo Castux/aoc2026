@@ -1,0 +1,24 @@
+import core, list, maybe, text in
+
+let
+	-- Inst (-1/+1 for the acc) (the number to add) (the condition)
+	type Inst = Inst Number Number (Maybe (Number -> Bool)),
+
+	number = n -> parseNumber n > orAbort "bad number",
+	comparison = { "<" -> lt, ">" -> gt, _ -> abort "bad comparison" },
+
+	instructions : List Inst,
+	instructions = stdin > lines > map words > map {
+		["acc"; "="; "acc"; "+"; n] -> Inst 1 (number n) None,
+		["acc"; "="; n; "-"; "acc"] -> Inst -1 (number n) None,
+		["acc"; "="; "acc"; "+"; n; "if"; "acc"; op; m] -> Inst 1 (number n) (Some (comparison op (number m))),
+		["acc"; "="; n; "-"; "acc"; "if"; "acc"; op; m] -> Inst -1 (number n) (Some (comparison op (number m))),
+		_ -> abort "invalid line"
+	},
+
+	apply = acc -> Inst sign n condition -> condition > {
+		Some holds -> if (holds acc) (add n (mul sign acc)) acc,
+		None -> add n (mul sign acc)
+	}
+in
+	instructions > foldl apply 2026 > show
